@@ -1,10 +1,12 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"github.com/chriswalz/complete/v3"
 	"github.com/google/shlex"
 	"github.com/lithammer/fuzzysearch/fuzzy"
+	exec "golang.org/x/sys/execabs"
 	"os"
 	"sort"
 	"strings"
@@ -154,6 +156,11 @@ func RunGitCommandWithArgs(args []string) {
 	var err error
 	err = RunInTerminalWithColor("git", args)
 	if err != nil {
+		var exitErr *exec.ExitError
+		// propagate git's exit code so callers and scripts can rely on it
+		if errors.As(err, &exitErr) {
+			os.Exit(exitErr.ExitCode())
+		}
 		log.Debug().Msg("Command may not exist: " + err.Error())
 	}
 	return
